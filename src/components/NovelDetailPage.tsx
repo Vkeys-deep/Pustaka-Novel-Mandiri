@@ -47,7 +47,12 @@ export function NovelDetailPage({
     let pos = novel.pos && novel.pos.tab ? novel.pos : null;
     if (loc && (!pos || (loc.ts || 0) > (pos.ts || 0))) pos = loc;
     if (pos) {
-      let idx = chapters.findIndex((c) => c.id === pos?.tab);
+      let idx = chapters.findIndex(
+        (c) =>
+          c.id === pos?.tab &&
+          (!pos?.docId || !c.sourceDocId || c.sourceDocId === pos.docId)
+      );
+      if (idx < 0) idx = chapters.findIndex((c) => c.id === pos?.tab);
       if (idx < 0) idx = chapters.findIndex((c) => c.title === pos?.title);
       if (idx >= 0) return { idx, title: chapters[idx].title, para: pos.para || 0 };
     }
@@ -57,6 +62,8 @@ export function NovelDetailPage({
     }
     return null;
   }, [novel, chapters]);
+
+  const docCount = 1 + (novel.extraDocs?.length || 0);
 
   const displayedChapters = useMemo(() => {
     const indexed = chapters.map((c, idx) => ({ ...c, origIndex: idx }));
@@ -79,11 +86,11 @@ export function NovelDetailPage({
     <div className="min-h-screen flex flex-col">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[var(--bd)] bg-[var(--surface)]/90 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div className="max-w-5xl mx-auto px-3.5 sm:px-6 h-14 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-2 min-h-[40px] px-2 -ml-2 rounded-xl hover:bg-[var(--surface-alt)] text-sm font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-2 -ml-2 rounded-xl hover:bg-[var(--surface-alt)] text-sm font-semibold transition-colors whitespace-nowrap"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Perpustakaan</span>
@@ -96,7 +103,7 @@ export function NovelDetailPage({
           <button
             type="button"
             onClick={onOpenStyleSettings}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--pri)] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--pri)] transition-colors whitespace-nowrap"
           >
             <Palette className="w-3.5 h-3.5 text-[var(--pri)]" />
             <span>Gaya Teks</span>
@@ -119,57 +126,59 @@ export function NovelDetailPage({
             className="absolute inset-0 bg-gradient-to-b from-[var(--surface)]/40 via-[var(--surface)]/80 to-[var(--surface)] pointer-events-none"
           />
 
-          <div className="relative z-10 px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-            <div className="flex flex-col sm:flex-row gap-5 items-start">
-              <div className="w-28 sm:w-36 aspect-[3/4] shrink-0 rounded-2xl overflow-hidden shadow-lg">
+          <div className="relative z-10 px-3.5 sm:px-6 py-4 sm:py-8 space-y-4 sm:space-y-6">
+            <div className="flex flex-row gap-3.5 sm:gap-5 items-start">
+              <div className="w-24 sm:w-36 aspect-[3/4] shrink-0 rounded-xl sm:rounded-2xl overflow-hidden shadow-lg">
                 <CoverArt
                   title={novel.title}
                   coverUrl={novel.cover}
-                  className="w-full h-full rounded-2xl"
+                  className="w-full h-full rounded-xl sm:rounded-2xl"
                   size="lg"
                 />
               </div>
 
-              <div className="flex-1 min-w-0 space-y-3">
-                <div className="flex items-center gap-2 text-xs text-[var(--mut)]">
+              <div className="flex-1 min-w-0 space-y-2.5 sm:space-y-3">
+                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs text-[var(--mut)]">
                   <span>Novel</span>
                   <span aria-hidden="true">·</span>
-                  <span>Google Docs</span>
+                  <span className="whitespace-nowrap">
+                    {docCount > 1 ? `${docCount} Google Docs` : 'Google Docs'}
+                  </span>
                 </div>
 
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight [text-wrap:balance]">
+                <h1 className="text-lg sm:text-3xl font-bold leading-snug tracking-tight [text-wrap:balance]">
                   {novel.title}
                 </h1>
 
-                {/* 3-Column Metrics Strip */}
-                <div className="grid grid-cols-3 divide-x divide-[var(--bd)] rounded-2xl bg-[var(--bg)]/85 border border-[var(--bd)] py-3 px-2 max-w-md">
+                {/* Desktop 3-Column Metrics Strip */}
+                <div className="hidden sm:grid grid-cols-3 divide-x divide-[var(--bd)] rounded-2xl bg-[var(--bg)]/85 border border-[var(--bd)] py-3 px-2 max-w-md">
                   <div className="px-3 text-center">
-                    <div className="text-base sm:text-lg font-bold tabular-nums">
+                    <div className="text-lg font-bold tabular-nums">
                       {loadingChapters ? '…' : chapters.length}
                     </div>
                     <div className="text-[11px] text-[var(--mut)]">Total Bab</div>
                   </div>
                   <div className="px-3 text-center">
-                    <div className="text-base sm:text-lg font-bold tabular-nums">
+                    <div className="text-lg font-bold tabular-nums whitespace-nowrap">
                       {formatDuration(novel.secs)}
                     </div>
                     <div className="text-[11px] text-[var(--mut)]">Waktu Baca</div>
                   </div>
                   <div className="px-3 text-center">
-                    <div className="text-base sm:text-lg font-bold tabular-nums truncate">
+                    <div className="text-lg font-bold tabular-nums truncate">
                       {lastPos ? `Bab ${lastPos.idx + 1}` : 'Baru'}
                     </div>
                     <div className="text-[11px] text-[var(--mut)]">Terakhir</div>
                   </div>
                 </div>
 
-                {/* Primary & Secondary Actions */}
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                {/* Desktop Primary & Secondary Actions */}
+                <div className="hidden sm:flex flex-wrap items-center gap-2.5 pt-1">
                   <button
                     type="button"
                     disabled={loadingChapters || chapters.length === 0}
                     onClick={() => onStartReading(lastPos ? lastPos.idx : 0)}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[var(--pri)] text-white text-sm font-semibold hover:bg-[var(--pri-hover)] disabled:opacity-50 transition-colors"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[var(--pri)] text-white text-sm font-semibold hover:bg-[var(--pri-hover)] disabled:opacity-50 transition-colors whitespace-nowrap"
                   >
                     <BookOpen className="w-4 h-4" />
                     <span>
@@ -182,17 +191,17 @@ export function NovelDetailPage({
                   <button
                     type="button"
                     onClick={onEditNovel}
-                    className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-sm font-semibold hover:border-[var(--pri)] transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-sm font-semibold hover:border-[var(--pri)] transition-colors whitespace-nowrap"
                   >
                     <Pencil className="w-4 h-4" />
-                    <span>Edit Cover &amp; Bio</span>
+                    <span>Edit Info &amp; Doc</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={onSyncNovel}
                     disabled={syncing}
-                    className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-sm font-semibold hover:border-[var(--pri)] disabled:opacity-50 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-sm font-semibold hover:border-[var(--pri)] disabled:opacity-50 transition-colors whitespace-nowrap"
                     title="Sync bab dari Google Doc"
                   >
                     <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
@@ -202,10 +211,67 @@ export function NovelDetailPage({
               </div>
             </div>
 
+            {/* Mobile Metrics Strip */}
+            <div className="grid sm:hidden grid-cols-3 divide-x divide-[var(--bd)] rounded-xl bg-[var(--bg)]/85 border border-[var(--bd)] py-2.5 px-1">
+              <div className="px-2 text-center">
+                <div className="text-sm font-bold tabular-nums">
+                  {loadingChapters ? '…' : chapters.length}
+                </div>
+                <div className="text-[10px] text-[var(--mut)]">Total Bab</div>
+              </div>
+              <div className="px-2 text-center">
+                <div className="text-sm font-bold tabular-nums whitespace-nowrap">
+                  {formatDuration(novel.secs)}
+                </div>
+                <div className="text-[10px] text-[var(--mut)]">Waktu Baca</div>
+              </div>
+              <div className="px-2 text-center">
+                <div className="text-sm font-bold tabular-nums truncate">
+                  {lastPos ? `Bab ${lastPos.idx + 1}` : 'Baru'}
+                </div>
+                <div className="text-[10px] text-[var(--mut)]">Terakhir</div>
+              </div>
+            </div>
+
+            {/* Mobile Action Row */}
+            <div className="flex sm:hidden items-center gap-2">
+              <button
+                type="button"
+                disabled={loadingChapters || chapters.length === 0}
+                onClick={() => onStartReading(lastPos ? lastPos.idx : 0)}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[var(--pri)] text-white text-xs font-semibold hover:bg-[var(--pri-hover)] disabled:opacity-50 transition-colors whitespace-nowrap"
+              >
+                <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {lastPos ? `Lanjut Bab ${lastPos.idx + 1}` : 'Mulai Baca'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onEditNovel}
+                className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--pri)] transition-colors whitespace-nowrap"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>Edit &amp; Doc</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onSyncNovel}
+                disabled={syncing}
+                className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--pri)] disabled:opacity-50 transition-colors whitespace-nowrap"
+                title="Sync bab dari Google Doc"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                <span>{syncing ? 'Sync…' : 'Sync'}</span>
+              </button>
+            </div>
+
             {/* Bio / Synopsis */}
-            <div className="pt-2 border-t border-[var(--bd)]">
+            <div className="pt-2.5 border-t border-[var(--bd)]">
               <p
-                className={`text-sm leading-relaxed text-[var(--mut)] ${
+                className={`text-xs sm:text-sm leading-relaxed text-[var(--mut)] ${
                   bioExpanded ? '' : 'line-clamp-3'
                 }`}
               >
@@ -225,9 +291,9 @@ export function NovelDetailPage({
         </section>
 
         {/* Chapter List Section */}
-        <section className="px-4 sm:px-6 pt-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 className="text-lg font-bold tracking-tight tabular-nums">
+        <section className="px-3.5 sm:px-6 pt-5 sm:pt-6 space-y-3.5 sm:space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+            <h2 className="text-base sm:text-lg font-bold tracking-tight tabular-nums">
               Daftar Bab · {chapters.length}
             </h2>
 
@@ -245,10 +311,10 @@ export function NovelDetailPage({
               <button
                 type="button"
                 onClick={() => setNewestFirst(!newestFirst)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--surface)] border border-[var(--bd)] text-xs font-semibold hover:border-[var(--pri)] whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-[var(--surface)] border border-[var(--bd)] text-xs font-semibold hover:border-[var(--pri)] whitespace-nowrap"
               >
                 <ArrowUpDown className="w-3.5 h-3.5" />
-                <span>{newestFirst ? 'Terbaru dulu' : 'Urutan awal'}</span>
+                <span>{newestFirst ? 'Terbaru' : 'Awal'}</span>
               </button>
             </div>
           </div>
@@ -280,15 +346,15 @@ export function NovelDetailPage({
                 const isLast = lastPos?.idx === c.origIndex;
                 return (
                   <button
-                    key={c.id}
+                    key={`${c.sourceDocId || 'main'}-${c.id}-${c.origIndex}`}
                     type="button"
                     onClick={() => onStartReading(c.origIndex)}
-                    className={`w-full text-left px-4 py-3.5 min-h-[56px] flex items-center gap-3.5 hover:bg-[var(--surface-alt)] transition-colors ${
+                    className={`w-full text-left px-3 sm:px-4 py-3 sm:py-3.5 min-h-[54px] flex items-center gap-3 sm:gap-3.5 hover:bg-[var(--surface-alt)] transition-colors ${
                       isLast ? 'bg-[var(--pri-soft)]' : ''
                     }`}
                   >
                     <span
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center text-xs font-bold tabular-nums shrink-0 ${
+                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center text-xs font-bold tabular-nums shrink-0 ${
                         isLast
                           ? 'bg-[var(--pri)] text-white'
                           : 'bg-[var(--bg)] text-[var(--mut)] border border-[var(--bd)]'
@@ -298,12 +364,26 @@ export function NovelDetailPage({
                     </span>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-semibold truncate">{c.title}</div>
-                      {isLast && (
-                        <div className="text-[11px] font-medium text-[var(--pri)] mt-0.5">
-                          Terakhir dibaca
-                          {lastPos?.para && lastPos.para > 1
-                            ? ` · Paragraf ${lastPos.para}`
-                            : ''}
+                      {(isLast || docCount > 1) && (
+                        <div className="flex items-center gap-1.5 text-[11px] mt-0.5">
+                          {docCount > 1 && (
+                            <span className="text-[var(--mut)]">
+                              Doc {(c.partIndex || 0) + 1}
+                            </span>
+                          )}
+                          {docCount > 1 && isLast && (
+                            <span className="text-[var(--mut)]" aria-hidden="true">
+                              ·
+                            </span>
+                          )}
+                          {isLast && (
+                            <span className="font-medium text-[var(--pri)] truncate">
+                              Terakhir dibaca
+                              {lastPos?.para && lastPos.para > 1
+                                ? ` · Paragraf ${lastPos.para}`
+                                : ''}
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>

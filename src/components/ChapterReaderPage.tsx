@@ -168,11 +168,19 @@ export function ChapterReaderPage({
     setSavedQuotes(loadSavedQuotes(novel.id));
   }, [novel.id]);
 
+  const chapterReactionKey = currentChapter
+    ? `${
+        currentChapter.sourceDocId && currentChapter.sourceDocId !== novel.id
+          ? `${currentChapter.sourceDocId}_`
+          : ''
+      }${currentChapter.id}`
+    : '';
+
   useEffect(() => {
-    if (currentChapter) {
-      setReaction(loadChapterReaction(novel.id, currentChapter.id));
+    if (chapterReactionKey) {
+      setReaction(loadChapterReaction(novel.id, chapterReactionKey));
     }
-  }, [novel.id, currentChapter]);
+  }, [novel.id, chapterReactionKey]);
 
   useEffect(() => {
     onPlayingStateChange(playing);
@@ -729,10 +737,10 @@ export function ChapterReaderPage({
   };
 
   const handleReact = (key: ChapterReactionKey) => {
-    if (!currentChapter) return;
+    if (!chapterReactionKey) return;
     const next = reaction === key ? null : key;
     setReaction(next);
-    saveChapterReaction(novel.id, currentChapter.id, next);
+    saveChapterReaction(novel.id, chapterReactionKey, next);
   };
 
   const handleMainTap = (e: React.MouseEvent) => {
@@ -762,7 +770,7 @@ export function ChapterReaderPage({
     : 'Siap membaca';
 
   return (
-    <div className="min-h-screen pb-44 pt-20">
+    <div className="min-h-screen pb-40 sm:pb-44 pt-18 sm:pt-20">
       {/* Top 3px Reading Progress Bar */}
       <div
         className="fixed top-0 left-0 right-0 h-[3px] bg-[var(--pri)] z-50 origin-left transition-none pointer-events-none"
@@ -772,18 +780,18 @@ export function ChapterReaderPage({
       {/* Floating Auto-Hiding Top Bar */}
       <header
         ref={headerRef}
-        className={`fixed top-2.5 left-3 right-3 max-w-3xl mx-auto z-40 rounded-2xl border border-[var(--bd)] bg-[var(--surface)]/90 backdrop-blur-md shadow-lg transition-all duration-200 ${
+        className={`fixed top-2 sm:top-2.5 left-2.5 right-2.5 sm:left-3 sm:right-3 max-w-3xl mx-auto z-40 rounded-2xl border border-[var(--bd)] bg-[var(--surface)]/90 backdrop-blur-md shadow-lg transition-all duration-200 ${
           immersive ? '-translate-y-[140%] opacity-0 pointer-events-none' : ''
         }`}
       >
-        <div className="px-2.5 py-2 flex items-center justify-between gap-2">
+        <div className="px-2 py-1.5 sm:px-2.5 sm:py-2 flex items-center justify-between gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => {
               stopAll(false);
               onBackToDetail();
             }}
-            className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl hover:bg-[var(--surface-alt)] text-[var(--tx)] transition-colors shrink-0"
+            className="min-w-[38px] min-h-[38px] sm:min-w-[40px] sm:min-h-[40px] flex items-center justify-center rounded-xl hover:bg-[var(--surface-alt)] text-[var(--tx)] transition-colors shrink-0"
             aria-label="Kembali ke detail novel"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -797,13 +805,13 @@ export function ChapterReaderPage({
             }}
             className="flex-1 min-w-0 text-left px-1"
           >
-            <div className="text-sm font-bold truncate">{novel.title}</div>
+            <div className="text-xs sm:text-sm font-bold truncate">{novel.title}</div>
           </button>
 
           <button
             type="button"
             onClick={() => onChangePref('focusMode', !prefs.focusMode)}
-            className={`min-w-[38px] h-9 px-2.5 rounded-xl border text-xs font-semibold flex items-center gap-1 transition-colors shrink-0 ${
+            className={`min-w-[36px] h-9 px-2 sm:px-2.5 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1 transition-colors shrink-0 ${
               prefs.focusMode
                 ? 'border-[var(--pri)] bg-[var(--pri-soft)] text-[var(--pri)]'
                 : 'border-[var(--bd)] bg-[var(--bg)] text-[var(--mut)] hover:text-[var(--tx)]'
@@ -820,7 +828,7 @@ export function ChapterReaderPage({
               setDrawerTab('chapters');
               setShowDrawer(true);
             }}
-            className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-xs font-bold whitespace-nowrap shrink-0 hover:border-[var(--pri)] transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl bg-[var(--bg)] border border-[var(--bd)] text-xs font-bold whitespace-nowrap shrink-0 hover:border-[var(--pri)] transition-colors"
           >
             <span>Bab {chapterIndex + 1}</span>
             <ChevronDown className="w-3.5 h-3.5" />
@@ -829,10 +837,10 @@ export function ChapterReaderPage({
       </header>
 
       {/* Main Reading Card */}
-      <main className="max-w-3xl mx-auto px-3 sm:px-5" onClick={handleMainTap}>
-        <article className="rounded-2xl bg-[var(--surface)] border border-[var(--bd)] px-5 py-6 sm:px-9 sm:py-8 shadow-sm">
+      <main className="max-w-3xl mx-auto px-2.5 sm:px-5" onClick={handleMainTap}>
+        <article className="rounded-2xl bg-[var(--surface)] border border-[var(--bd)] px-4 py-5 sm:px-9 sm:py-8 shadow-sm">
           {/* Top Chapter Nav */}
-          <div className="flex items-center gap-2.5 mb-6">
+          <div className="flex items-center gap-2 sm:gap-2.5 mb-5 sm:mb-6">
             <button
               type="button"
               disabled={chapterIndex <= 0}
@@ -840,7 +848,7 @@ export function ChapterReaderPage({
                 stopAll(false);
                 onNavigateChapter(chapterIndex - 1);
               }}
-              className="flex-1 py-2.5 px-3 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs sm:text-sm font-semibold disabled:opacity-35 hover:border-[var(--pri)] transition-colors"
+              className="flex-1 py-2.5 px-3 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs sm:text-sm font-semibold disabled:opacity-35 hover:border-[var(--pri)] transition-colors whitespace-nowrap"
             >
               ← Sebelumnya
             </button>
@@ -851,16 +859,16 @@ export function ChapterReaderPage({
                 stopAll(false);
                 onNavigateChapter(chapterIndex + 1);
               }}
-              className="flex-1 py-2.5 px-3 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs sm:text-sm font-semibold disabled:opacity-35 hover:border-[var(--pri)] transition-colors"
+              className="flex-1 py-2.5 px-3 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs sm:text-sm font-semibold disabled:opacity-35 hover:border-[var(--pri)] transition-colors whitespace-nowrap"
             >
               Berikutnya →
             </button>
           </div>
 
-          <h1 className="text-xl sm:text-2xl font-bold text-center leading-snug [text-wrap:balance]">
+          <h1 className="text-lg sm:text-2xl font-bold text-center leading-snug [text-wrap:balance]">
             {currentChapter?.title || 'Memuat…'}
           </h1>
-          <p className="text-center text-xs text-[var(--mut)] mt-1.5 mb-5 tabular-nums">
+          <p className="text-center text-xs text-[var(--mut)] mt-1.5 mb-4 sm:mb-5 tabular-nums">
             Bab {chapterIndex + 1} dari {chapters.length}
             {!loadingChapter && paragraphs.length > 0 ? ` · ~${estReadMins} mnt baca` : ''}
           </p>
@@ -897,7 +905,7 @@ export function ChapterReaderPage({
               <p className="text-center text-xs font-semibold text-[var(--mut)]">
                 Bagaimana bab ini?
               </p>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
                 {REACTION_ITEMS.map(({ key, label, Icon }) => {
                   const active = reaction === key;
                   return (
@@ -905,7 +913,7 @@ export function ChapterReaderPage({
                       key={key}
                       type="button"
                       onClick={() => handleReact(key)}
-                      className={`py-2.5 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors ${
+                      className={`py-2.5 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 text-[10px] sm:text-xs font-semibold transition-colors ${
                         active
                           ? 'border-[var(--pri)] bg-[var(--pri-soft)] text-[var(--pri)]'
                           : 'border-[var(--bd)] bg-[var(--bg)] text-[var(--mut)] hover:text-[var(--tx)]'
@@ -921,7 +929,7 @@ export function ChapterReaderPage({
           )}
 
           {/* Bottom Chapter Nav */}
-          <div className="flex items-center gap-2.5 mt-6 pt-6 border-t border-[var(--bd)]">
+          <div className="flex items-center gap-2 sm:gap-2.5 mt-6 pt-6 border-t border-[var(--bd)]">
             <button
               type="button"
               disabled={chapterIndex <= 0}
@@ -929,7 +937,7 @@ export function ChapterReaderPage({
                 stopAll(false);
                 onNavigateChapter(chapterIndex - 1);
               }}
-              className="flex-1 py-3 px-4 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-sm font-semibold disabled:opacity-35 hover:border-[var(--pri)] transition-colors"
+              className="flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs sm:text-sm font-semibold disabled:opacity-35 hover:border-[var(--pri)] transition-colors whitespace-nowrap"
             >
               ← Sebelumnya
             </button>
@@ -940,7 +948,7 @@ export function ChapterReaderPage({
                 stopAll(false);
                 onNavigateChapter(chapterIndex + 1);
               }}
-              className="flex-1 py-3 px-4 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-sm font-semibold disabled:opacity-35 hover:border-[var(--pri)] transition-colors"
+              className="flex-1 py-2.5 sm:py-3 px-3 sm:px-4 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs sm:text-sm font-semibold disabled:opacity-35 hover:border-[var(--pri)] transition-colors whitespace-nowrap"
             >
               Berikutnya →
             </button>
@@ -974,15 +982,15 @@ export function ChapterReaderPage({
       {/* Floating Bottom TTS & Navigation Dock */}
       <div
         ref={dockRef}
-        className={`fixed left-0 right-0 bottom-3 z-40 flex flex-col items-center gap-2 px-3 pointer-events-none transition-all duration-200 ${
+        className={`fixed left-0 right-0 bottom-2.5 sm:bottom-3 z-40 flex flex-col items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 pointer-events-none transition-all duration-200 ${
           immersive ? 'translate-y-[150%] opacity-0' : ''
         }`}
       >
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setShowSettings(true)}
-            className="w-11 h-11 rounded-full border border-[var(--bd)] bg-[var(--surface)]/95 backdrop-blur-md flex items-center justify-center shadow-lg hover:border-[var(--pri)] transition-colors"
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-[var(--bd)] bg-[var(--surface)]/95 backdrop-blur-md flex items-center justify-center shadow-lg hover:border-[var(--pri)] transition-colors"
             title="Pengaturan Pembaca"
             aria-label="Pengaturan Pembaca"
           >
@@ -995,7 +1003,7 @@ export function ChapterReaderPage({
               setDrawerTab('chapters');
               setShowDrawer(true);
             }}
-            className="w-11 h-11 rounded-full border border-[var(--bd)] bg-[var(--surface)]/95 backdrop-blur-md flex items-center justify-center shadow-lg hover:border-[var(--pri)] transition-colors"
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-[var(--bd)] bg-[var(--surface)]/95 backdrop-blur-md flex items-center justify-center shadow-lg hover:border-[var(--pri)] transition-colors"
             title="Daftar Bab & Kutipan"
             aria-label="Daftar Bab & Kutipan"
           >
@@ -1005,7 +1013,7 @@ export function ChapterReaderPage({
           <button
             type="button"
             onClick={() => handleSkipParagraph(-1)}
-            className="w-11 h-11 rounded-full border border-[var(--bd)] bg-[var(--surface)]/95 backdrop-blur-md flex items-center justify-center shadow-lg hover:border-[var(--pri)] transition-colors"
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-[var(--bd)] bg-[var(--surface)]/95 backdrop-blur-md flex items-center justify-center shadow-lg hover:border-[var(--pri)] transition-colors"
             title="Paragraf sebelumnya"
             aria-label="Paragraf sebelumnya"
           >
@@ -1015,7 +1023,7 @@ export function ChapterReaderPage({
           <button
             type="button"
             onClick={handleTogglePlay}
-            className="w-13 h-13 rounded-full bg-[var(--pri)] text-white flex items-center justify-center shadow-xl hover:bg-[var(--pri-hover)] transition-colors"
+            className="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-[var(--pri)] text-white flex items-center justify-center shadow-xl hover:bg-[var(--pri-hover)] transition-colors"
             title="Putar / Jeda (Spasi)"
             aria-label={playing ? 'Jeda suara' : 'Putar suara'}
           >
@@ -1025,7 +1033,7 @@ export function ChapterReaderPage({
           <button
             type="button"
             onClick={() => handleSkipParagraph(1)}
-            className="w-11 h-11 rounded-full border border-[var(--bd)] bg-[var(--surface)]/95 backdrop-blur-md flex items-center justify-center shadow-lg hover:border-[var(--pri)] transition-colors"
+            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-[var(--bd)] bg-[var(--surface)]/95 backdrop-blur-md flex items-center justify-center shadow-lg hover:border-[var(--pri)] transition-colors"
             title="Paragraf berikutnya"
             aria-label="Paragraf berikutnya"
           >
@@ -1035,7 +1043,7 @@ export function ChapterReaderPage({
           <button
             type="button"
             onClick={handleCycleRate}
-            className="h-11 min-w-[48px] px-3 rounded-full border border-[var(--bd)] bg-[var(--surface)]/95 backdrop-blur-md text-xs font-bold tabular-nums shadow-lg hover:border-[var(--pri)] transition-colors"
+            className="h-10 sm:h-11 min-w-[44px] sm:min-w-[48px] px-2.5 sm:px-3 rounded-full border border-[var(--bd)] bg-[var(--surface)]/95 backdrop-blur-md text-xs font-bold tabular-nums shadow-lg hover:border-[var(--pri)] transition-colors"
             title="Kecepatan baca"
           >
             {prefs.rate}×
@@ -1140,9 +1148,10 @@ export function ChapterReaderPage({
               <div className="p-3 overflow-y-auto space-y-1">
                 {chapters.map((c, idx) => {
                   const isCur = idx === chapterIndex;
+                  const multiDoc = (novel.extraDocs?.length || 0) > 0;
                   return (
                     <button
-                      key={c.id}
+                      key={`${c.sourceDocId || 'main'}-${c.id}-${idx}`}
                       type="button"
                       onClick={() => {
                         setShowDrawer(false);
@@ -1166,9 +1175,11 @@ export function ChapterReaderPage({
                       </span>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-semibold truncate">{c.title}</div>
-                        {isCur && (
-                          <div className="text-[11px] font-medium opacity-85">
-                            Sedang dibaca
+                        {(isCur || multiDoc) && (
+                          <div className="flex items-center gap-1.5 text-[11px] opacity-85">
+                            {multiDoc && <span>Doc {(c.partIndex || 0) + 1}</span>}
+                            {multiDoc && isCur && <span aria-hidden="true">·</span>}
+                            {isCur && <span>Sedang dibaca</span>}
                           </div>
                         )}
                       </div>

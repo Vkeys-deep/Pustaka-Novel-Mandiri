@@ -12,6 +12,7 @@ export interface ReadingPos {
   tab: string;
   title: string;
   para: number;
+  docId?: string;
   ts?: number;
 }
 
@@ -22,17 +23,24 @@ export interface Novel {
   pos?: ReadingPos | null;
   cover?: string;
   bio?: string;
+  extraDocs?: string[];
+  sortChaptersNumeric?: boolean;
 }
 
 export interface NovelLocalMeta {
   cover?: string;
   bio?: string;
   customTitle?: string;
+  extraDocs?: string[];
+  sortChaptersNumeric?: boolean;
+  pendingSync?: boolean;
 }
 
 export interface Chapter {
   id: string;
   title: string;
+  sourceDocId?: string;
+  partIndex?: number;
 }
 
 export type RuleKind = 'wrap' | 'prefix' | 'contains' | 'italic';

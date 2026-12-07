@@ -9,12 +9,14 @@ import {
   StyleRule,
 } from './types/novel';
 import {
+  addNovelRemote,
   apiGet,
   apiPost,
   extractDocId,
   fetchChapterContent,
   fetchChapterList,
   fetchNovels,
+  filterAndMergeNovels,
   loadLocalPos,
   loadNovelMeta,
   loadPrefs,
@@ -22,9 +24,9 @@ import {
   lsGet,
   lsRemove,
   lsSet,
-  mergeNovelWithLocalMeta,
   saveLocalPos,
   saveNovelMeta,
+  saveNovelMetaRemote,
   savePrefs,
   saveRulesToLS,
 } from './lib/api';
@@ -142,7 +144,13 @@ export default function App() {
       }
       const c = chapters[chapterIndex];
       const para = activeParaRef.current || 1;
-      const pos = { tab: c.id, title: c.title, para, ts: Date.now() };
+      const pos = {
+        tab: c.id,
+        title: c.title,
+        para,
+        ts: Date.now(),
+        docId: c.sourceDocId || activeNovel.id,
+      };
       saveLocalPos(activeNovel.id, pos);
 
       const secs = pendSecsRef.current;
@@ -165,6 +173,7 @@ export default function App() {
           title: c.title,
           para,
           secs,
+          docId: c.sourceDocId || activeNovel.id,
         },
         activeNovel.id,
         keepalive
@@ -278,20 +287,29 @@ export default function App() {
     loadAllNovels();
   }, [loadAllNovels]);
 
-  // Load chapter list for a novel
+  // Load chapter list for a novel (including merged continuation Docs)
   const ensureChaptersForNovel = useCallback(
-    async (novelId: string): Promise<Chapter[]> => {
+    async (
+      novelId: string,
+      overrideMeta?: { extraDocs?: string[]; sortChaptersNumeric?: boolean }
+    ): Promise<Chapter[]> => {
       setLoadingChapters(true);
       setChaptersError('');
       try {
-        const res = await fetchChapterList(novelId);
+        const meta = loadNovelMeta(novelId);
+        const extraDocs = overrideMeta?.extraDocs ?? meta.extraDocs ?? [];
+        const sortNumeric =
+          overrideMeta?.sortChaptersNumeric ?? !!meta.sortChaptersNumeric;
+        const res = await fetchChapterList(novelId, extraDocs, sortNumeric);
         if (res.error) {
           setChaptersError(res.error);
-          setChapters([]);
-          return [];
         }
-        setChapters(res.list);
-        return res.list;
+        if (res.list.length > 0) {
+          setChapters(res.list);
+          return res.list;
+        }
+        setChapters([]);
+        return [];
       } catch (e) {
         setChaptersError(e instanceof Error ? e.message : String(e));
         setChapters([]);
@@ -303,7 +321,7 @@ export default function App() {
     []
   );
 
-  // Open a specific chapter in Reader
+  // Open a specific chapter in Reader (routing to its sourceDocId when multi-doc)
   const openChapter = useCallback(
     async (novelId: string, list: Chapter[], idx: number, para = 1) => {
       if (!list[idx]) return;
@@ -320,8 +338,10 @@ export default function App() {
       const fmt = needFormatting(custom || globalRules);
       setLastFetchedFmt(fmt);
 
+      const targetDocId = list[idx].sourceDocId || novelId;
+
       try {
-        const res = await fetchChapterContent(novelId, list[idx].id, fmt);
+        const res = await fetchChapterContent(targetDocId, list[idx].id, fmt);
         if (res.error) {
           setChapterError(res.error);
           setParagraphs([]);
@@ -391,7 +411,12 @@ export default function App() {
       let idx = -1;
       let para = 1;
       if (pos) {
-        idx = list.findIndex((c) => c.id === pos?.tab);
+        idx = list.findIndex(
+          (c) =>
+            c.id === pos?.tab &&
+            (!pos?.docId || !c.sourceDocId || c.sourceDocId === pos.docId)
+        );
+        if (idx < 0) idx = list.findIndex((c) => c.id === pos?.tab);
         if (idx < 0) idx = list.findIndex((c) => c.title === pos?.title);
         if (idx >= 0) para = pos.para || 1;
       }
@@ -427,17 +452,7 @@ export default function App() {
       adminKey: string;
     }) => {
       try {
-        const res = await apiGet<{ novels?: Novel[] }>(
-          {
-            action: 'add',
-            doc: payload.docUrl,
-            title: payload.title,
-            cover: payload.cover,
-            bio: payload.bio,
-            admin: payload.adminKey,
-          },
-          payload.docUrl
-        );
+        const res = await addNovelRemote(payload);
         if (!res.ok) {
           if (/Kunci admin/i.test(res.error || '')) lsRemove('nv_admin');
           return { ok: false, error: res.error || 'Gagal menambahkan novel.' };
@@ -448,11 +463,12 @@ export default function App() {
             cover: payload.cover || undefined,
             bio: payload.bio || undefined,
             customTitle: payload.title || undefined,
+            pendingSync: false,
           });
         }
-        const nextNovels = (res.novels || []).map(mergeNovelWithLocalMeta);
+        const nextNovels = filterAndMergeNovels(res.novels || []);
         setNovels(nextNovels);
-        showToast('Novel berhasil ditambahkan.');
+        showToast('Novel & info berhasil disimpan ke Sheet.');
         await handleOpenNovelDetail(docId);
         return { ok: true };
       } catch (e) {
@@ -466,29 +482,80 @@ export default function App() {
   );
 
   const handleEditNovelMeta = useCallback(
-    (novelId: string, payload: { title: string; cover: string; bio: string }) => {
+    (
+      novelId: string,
+      payload: {
+        title: string;
+        cover: string;
+        bio: string;
+        extraDocs: string[];
+        sortChaptersNumeric: boolean;
+      }
+    ) => {
       const prev = loadNovelMeta(novelId);
       saveNovelMeta(novelId, {
         ...prev,
         customTitle: payload.title || undefined,
         cover: payload.cover,
         bio: payload.bio,
+        extraDocs: payload.extraDocs,
+        sortChaptersNumeric: payload.sortChaptersNumeric,
+        pendingSync: true,
       });
+
+      const mergedSet = new Set(payload.extraDocs);
       setNovels((list) =>
-        list.map((n) =>
-          n.id === novelId
-            ? {
-                ...n,
-                title: payload.title || n.title,
-                cover: payload.cover,
-                bio: payload.bio,
-              }
-            : n
-        )
+        list
+          .filter((n) => !mergedSet.has(n.id))
+          .map((n) =>
+            n.id === novelId
+              ? {
+                  ...n,
+                  title: payload.title || n.title,
+                  cover: payload.cover,
+                  bio: payload.bio,
+                  extraDocs: payload.extraDocs,
+                  sortChaptersNumeric: payload.sortChaptersNumeric,
+                }
+              : n
+          )
       );
-      showToast('Info cover & bio disimpan.');
+
+      if (activeNovelId === novelId) {
+        ensureChaptersForNovel(novelId, {
+          extraDocs: payload.extraDocs,
+          sortChaptersNumeric: payload.sortChaptersNumeric,
+        });
+      }
+
+      showToast('Menyimpan info ke Google Sheet…');
+
+      saveNovelMetaRemote(novelId, payload)
+        .then((res) => {
+          if (res.ok) {
+            saveNovelMeta(novelId, {
+              customTitle: payload.title || undefined,
+              cover: payload.cover,
+              bio: payload.bio,
+              extraDocs: payload.extraDocs,
+              sortChaptersNumeric: payload.sortChaptersNumeric,
+              pendingSync: false,
+            });
+            if (Array.isArray(res.novels)) {
+              setNovels(filterAndMergeNovels(res.novels));
+            }
+            showToast('Info cover, bio & list doc tersimpan di Sheet.');
+          } else if (/Aksi tidak dikenal/i.test(res.error || '')) {
+            showToast('Tersimpan lokal (perbarui Code.gs untuk sinkron Sheet).');
+          } else {
+            showToast('Tersimpan lokal: ' + (res.error || 'gagal sinkron ke Sheet.'));
+          }
+        })
+        .catch(() => {
+          showToast('Tersimpan di perangkat ini saja (offline).');
+        });
     },
-    [showToast]
+    [activeNovelId, ensureChaptersForNovel, showToast]
   );
 
   const handleSyncNovel = useCallback(
@@ -496,18 +563,49 @@ export default function App() {
       requestAdminKey('Masukkan Kunci Admin untuk sync bab dari Google Doc:', async (ad) => {
         setSyncingNovelId(novelId);
         try {
-          const res = await apiGet<{ list?: Chapter[] }>(
-            { action: 'sync', admin: ad },
-            novelId
+          const meta = loadNovelMeta(novelId);
+          const docIds = [
+            novelId,
+            ...(meta.extraDocs || []).filter((id) => id && id !== novelId),
+          ];
+          const results = await Promise.all(
+            docIds.map((id) => apiGet<{ list?: Chapter[] }>({ action: 'sync', admin: ad }, id))
           );
-          if (!res.ok) {
-            if (/Kunci admin/i.test(res.error || '')) lsRemove('nv_admin');
-            showToast(res.error || 'Sync gagal.');
+
+          const badAuth = results.find((r) => !r.ok && /Kunci admin/i.test(r.error || ''));
+          if (badAuth) {
+            lsRemove('nv_admin');
+            showToast(badAuth.error || 'Kunci admin salah.');
             return;
           }
-          const list = res.list || [];
-          if (novelId === activeNovelId) setChapters(list);
-          showToast(`Sync selesai: ${list.length} bab.`);
+
+          if (!results[0].ok) {
+            showToast(results[0].error || 'Sync gagal.');
+            return;
+          }
+
+          let totalCount = 0;
+          results.forEach((r) => {
+            if (r.ok && Array.isArray(r.list)) totalCount += r.list.length;
+          });
+
+          if (novelId === activeNovelId) {
+            const list = await ensureChaptersForNovel(novelId);
+            totalCount = list.length;
+          }
+
+          const partialFail = results.slice(1).find((r) => !r.ok);
+          if (partialFail) {
+            showToast(
+              `Sync sebagian (${totalCount} bab). Dokumen lanjutan error: ${partialFail.error || 'gagal'}`
+            );
+          } else {
+            showToast(
+              docIds.length > 1
+                ? `Sync selesai: ${totalCount} bab (${docIds.length} dokumen).`
+                : `Sync selesai: ${totalCount} bab.`
+            );
+          }
         } catch (e) {
           showToast('Gagal sync: ' + (e instanceof Error ? e.message : String(e)));
         } finally {
@@ -515,7 +613,7 @@ export default function App() {
         }
       });
     },
-    [activeNovelId, requestAdminKey, showToast]
+    [activeNovelId, ensureChaptersForNovel, requestAdminKey, showToast]
   );
 
   const handleDeleteNovel = useCallback(
@@ -533,7 +631,7 @@ export default function App() {
               resolve();
               return;
             }
-            const nextNovels = (res.novels || []).map(mergeNovelWithLocalMeta);
+            const nextNovels = filterAndMergeNovels(res.novels || []);
             setNovels(nextNovels);
             if (activeNovelId === novelId) {
               const nextId = nextNovels[0]?.id || '';
@@ -652,7 +750,12 @@ export default function App() {
                 ? loc
                 : activeNovel.pos;
             const para =
-              pos && chapters[idx] && (pos.tab === chapters[idx].id || pos.title === chapters[idx].title)
+              pos &&
+              chapters[idx] &&
+              (pos.tab === chapters[idx].id || pos.title === chapters[idx].title) &&
+              (!pos.docId ||
+                !chapters[idx].sourceDocId ||
+                pos.docId === chapters[idx].sourceDocId)
                 ? pos.para || 1
                 : 1;
             openChapter(activeNovel.id, chapters, idx, para);
@@ -788,7 +891,7 @@ export default function App() {
 
       {/* Subtle Toast */}
       {toastMsg && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[80] px-4 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--bd)] shadow-xl text-xs sm:text-sm font-semibold whitespace-nowrap">
+        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[80] max-w-[90vw] truncate px-4 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--bd)] shadow-xl text-xs sm:text-sm font-semibold">
           {toastMsg}
         </div>
       )}

@@ -96,11 +96,11 @@ export function HomePage({
     <div className="min-h-screen flex flex-col">
       {/* Clean Top Bar */}
       <header className="sticky top-0 z-30 border-b border-[var(--bd)] bg-[var(--surface)]/90 backdrop-blur-md">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="text-lg font-bold tracking-tight whitespace-nowrap shrink-0 text-left"
+            className="text-base sm:text-lg font-bold tracking-tight whitespace-nowrap shrink-0 text-left"
           >
             Pustaka Novel
           </button>
@@ -109,7 +109,7 @@ export function HomePage({
             <button
               type="button"
               onClick={onOpenAddNovel}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--pri)] text-white text-xs sm:text-sm font-semibold hover:bg-[var(--pri-hover)] transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl bg-[var(--pri)] text-white text-xs sm:text-sm font-semibold hover:bg-[var(--pri-hover)] transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="w-4 h-4" />
               <span>Tambah Novel</span>
@@ -118,7 +118,7 @@ export function HomePage({
         </div>
       </header>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 py-4 sm:py-8 pb-24 md:pb-8 space-y-5 sm:space-y-8">
         {/* Error Banner */}
         {error && (
           <div className="p-4 rounded-2xl border border-red-500/30 bg-red-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -160,14 +160,14 @@ export function HomePage({
         {/* Featured Continue Reading Spotlight */}
         {featuredNovel && (
           <section aria-label="Lanjutkan Membaca">
-            <div className="flex items-baseline justify-between mb-3">
-              <div>
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-2xl font-bold tracking-tight">
                   Lanjutkan Membaca
                 </h1>
-                <p className="text-xs sm:text-sm text-[var(--mut)] mt-0.5">
-                  Total waktu membaca semua novel:{' '}
-                  <span className="font-semibold text-[var(--tx)] tabular-nums">
+                <p className="text-xs sm:text-sm text-[var(--mut)] mt-0.5 leading-snug">
+                  Total baca:{' '}
+                  <span className="font-semibold text-[var(--tx)] tabular-nums whitespace-nowrap">
                     {formatDuration(totalReadingSecs)}
                   </span>
                 </p>
@@ -175,83 +175,116 @@ export function HomePage({
               <button
                 type="button"
                 onClick={() => onOpenStyleSettings(featuredNovel.id)}
-                className="text-xs sm:text-sm font-semibold text-[var(--pri)] hover:underline whitespace-nowrap"
+                className="text-xs sm:text-sm font-semibold text-[var(--pri)] hover:underline whitespace-nowrap shrink-0 pt-0.5"
               >
                 Atur Gaya Teks →
               </button>
             </div>
 
-            <div className="rounded-2xl bg-[var(--surface)] border border-[var(--bd)] p-4 sm:p-6 flex flex-col sm:flex-row gap-5 items-stretch">
-              <button
-                type="button"
-                onClick={() => onOpenNovelDetail(featuredNovel.id)}
-                className="w-28 sm:w-36 aspect-[3/4] shrink-0 rounded-xl overflow-hidden self-start focus-visible:outline-2 focus-visible:outline-[var(--pri)]"
-              >
-                <CoverArt
-                  title={featuredNovel.title}
-                  coverUrl={featuredNovel.cover}
-                  className="w-full h-full rounded-xl"
-                  size="lg"
-                />
-              </button>
+            <div className="rounded-2xl bg-[var(--surface)] border border-[var(--bd)] p-3.5 sm:p-6 space-y-3.5 sm:space-y-0 sm:flex sm:flex-row sm:gap-5 sm:items-stretch">
+              <div className="flex gap-3.5 sm:contents items-start">
+                <button
+                  type="button"
+                  onClick={() => onOpenNovelDetail(featuredNovel.id)}
+                  className="w-20 sm:w-36 aspect-[3/4] shrink-0 rounded-xl overflow-hidden self-start focus-visible:outline-2 focus-visible:outline-[var(--pri)]"
+                >
+                  <CoverArt
+                    title={featuredNovel.title}
+                    coverUrl={featuredNovel.cover}
+                    className="w-full h-full rounded-xl"
+                    size="lg"
+                  />
+                </button>
 
-              <div className="flex-1 min-w-0 flex flex-col justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2 text-xs text-[var(--mut)] mb-1.5">
-                    <span>Google Docs</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="tabular-nums">
-                      {formatDuration(featuredNovel.secs)} dibaca
-                    </span>
+                <div className="flex-1 min-w-0 flex flex-col justify-between gap-2 sm:gap-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs text-[var(--mut)] mb-1">
+                      <span className="whitespace-nowrap">
+                        {featuredNovel.extraDocs?.length
+                          ? `${1 + featuredNovel.extraDocs.length} Dokumen`
+                          : 'Google Docs'}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular-nums whitespace-nowrap">
+                        {formatDuration(featuredNovel.secs)} dibaca
+                      </span>
+                    </div>
+
+                    <h2
+                      onClick={() => onOpenNovelDetail(featuredNovel.id)}
+                      className="text-base sm:text-2xl font-bold leading-snug tracking-tight cursor-pointer hover:text-[var(--pri)] transition-colors line-clamp-2 sm:line-clamp-none [text-wrap:balance]"
+                    >
+                      {featuredNovel.title}
+                    </h2>
+
                     {getDisplayPos(featuredNovel)?.title && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="truncate">
-                          Terakhir: {getDisplayPos(featuredNovel)?.title}
-                        </span>
-                      </>
+                      <p className="mt-1 text-[11px] sm:text-xs font-medium text-[var(--pri)] truncate">
+                        Terakhir: {getDisplayPos(featuredNovel)?.title}
+                      </p>
                     )}
+
+                    <p className="mt-1.5 text-xs sm:text-sm text-[var(--mut)] line-clamp-2 sm:line-clamp-3 leading-relaxed">
+                      {featuredNovel.bio ||
+                        'Belum ada sinopsis. Klik Edit Info untuk menambahkan link sampul, bio & Doc lanjutan.'}
+                    </p>
                   </div>
 
-                  <h2
-                    onClick={() => onOpenNovelDetail(featuredNovel.id)}
-                    className="text-xl sm:text-2xl font-bold tracking-tight cursor-pointer hover:text-[var(--pri)] transition-colors [text-wrap:balance]"
-                  >
-                    {featuredNovel.title}
-                  </h2>
-
-                  <p className="mt-2 text-sm text-[var(--mut)] line-clamp-3 leading-relaxed">
-                    {featuredNovel.bio ||
-                      'Belum ada sinopsis. Klik Edit Info untuk menambahkan link foto sampul dan bio novel ini.'}
-                  </p>
+                  {/* Desktop actions */}
+                  <div className="hidden sm:flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => onQuickReadNovel(featuredNovel.id)}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--pri)] text-white text-sm font-semibold hover:bg-[var(--pri-hover)] transition-colors whitespace-nowrap"
+                    >
+                      <BookOpen className="w-4 h-4" />
+                      <span>
+                        {getDisplayPos(featuredNovel)?.title ? 'Lanjut Baca' : 'Mulai Baca'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenNovelDetail(featuredNovel.id)}
+                      className="px-4 py-2.5 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-sm font-semibold hover:border-[var(--pri)] transition-colors whitespace-nowrap"
+                    >
+                      Detail &amp; Bab
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenEditNovel(featuredNovel)}
+                      className="px-3.5 py-2.5 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-sm font-medium text-[var(--mut)] hover:text-[var(--tx)] hover:border-[var(--pri)] transition-colors whitespace-nowrap"
+                    >
+                      Edit Info
+                    </button>
+                  </div>
                 </div>
+              </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => onQuickReadNovel(featuredNovel.id)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--pri)] text-white text-sm font-semibold hover:bg-[var(--pri-hover)] transition-colors"
-                  >
-                    <BookOpen className="w-4 h-4" />
-                    <span>
-                      {getDisplayPos(featuredNovel)?.title ? 'Lanjut Baca' : 'Mulai Baca'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenNovelDetail(featuredNovel.id)}
-                    className="px-4 py-2.5 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-sm font-semibold hover:border-[var(--pri)] transition-colors"
-                  >
-                    Detail &amp; Bab
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenEditNovel(featuredNovel)}
-                    className="px-3.5 py-2.5 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-sm font-medium text-[var(--mut)] hover:text-[var(--tx)] hover:border-[var(--pri)] transition-colors"
-                  >
-                    Edit Info
-                  </button>
-                </div>
+              {/* Mobile compact action row */}
+              <div className="flex sm:hidden items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => onQuickReadNovel(featuredNovel.id)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[var(--pri)] text-white text-xs font-semibold hover:bg-[var(--pri-hover)] transition-colors whitespace-nowrap"
+                >
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {getDisplayPos(featuredNovel)?.title ? 'Lanjut Baca' : 'Mulai Baca'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenNovelDetail(featuredNovel.id)}
+                  className="px-3 py-2.5 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs font-semibold hover:border-[var(--pri)] transition-colors whitespace-nowrap"
+                >
+                  Detail &amp; Bab
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenEditNovel(featuredNovel)}
+                  className="px-3 py-2.5 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs font-medium text-[var(--mut)] hover:text-[var(--tx)] hover:border-[var(--pri)] transition-colors whitespace-nowrap"
+                >
+                  Edit Info
+                </button>
               </div>
             </div>
           </section>
@@ -260,9 +293,9 @@ export function HomePage({
         {/* Quick Home Settings Bar (Theme, Global/Per-Novel Styling, Sheet Connection) */}
         <section
           aria-label="Pengaturan Beranda"
-          className="rounded-2xl bg-[var(--surface)] border border-[var(--bd)] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          className="rounded-2xl bg-[var(--surface)] border border-[var(--bd)] p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4"
         >
-          <div className="relative flex-1 max-w-md">
+          <div className="relative flex-1 lg:max-w-md">
             <Search className="w-4 h-4 text-[var(--mut)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
@@ -273,9 +306,9 @@ export function HomePage({
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
             {/* Theme segmented selector */}
-            <div className="inline-flex items-center p-1 rounded-xl bg-[var(--bg)] border border-[var(--bd)]">
+            <div className="grid grid-cols-3 sm:inline-flex items-center p-1 rounded-xl bg-[var(--bg)] border border-[var(--bd)]">
               {(
                 [
                   ['light', 'Terang', Sun],
@@ -287,35 +320,37 @@ export function HomePage({
                   key={val}
                   type="button"
                   onClick={() => onChangeTheme(val)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                     theme === val
                       ? 'bg-[var(--surface)] text-[var(--pri)] shadow-xs border border-[var(--bd)]'
                       : 'text-[var(--mut)] hover:text-[var(--tx)]'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span>{label}</span>
                 </button>
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={() => onOpenStyleSettings(featuredNovel?.id)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs sm:text-sm font-semibold hover:border-[var(--pri)] transition-colors whitespace-nowrap"
-            >
-              <Palette className="w-4 h-4 text-[var(--pri)]" />
-              <span>Labeling &amp; Gaya Teks</span>
-            </button>
+            <div className="grid grid-cols-2 sm:flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenStyleSettings(featuredNovel?.id)}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs sm:text-sm font-semibold hover:border-[var(--pri)] transition-colors whitespace-nowrap"
+              >
+                <Palette className="w-4 h-4 text-[var(--pri)] shrink-0" />
+                <span>Gaya Teks</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={onOpenConnectionSettings}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs sm:text-sm font-semibold hover:border-[var(--pri)] transition-colors whitespace-nowrap"
-            >
-              <SlidersHorizontal className="w-4 h-4 text-[var(--mut)]" />
-              <span>Koneksi Sheet</span>
-            </button>
+              <button
+                type="button"
+                onClick={onOpenConnectionSettings}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-2.5 rounded-xl border border-[var(--bd)] bg-[var(--bg)] text-xs sm:text-sm font-semibold hover:border-[var(--pri)] transition-colors whitespace-nowrap"
+              >
+                <SlidersHorizontal className="w-4 h-4 text-[var(--mut)] shrink-0" />
+                <span>Koneksi Sheet</span>
+              </button>
+            </div>
           </div>
         </section>
 
@@ -349,19 +384,20 @@ export function HomePage({
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {filteredNovels.map((n) => {
                 const pos = getDisplayPos(n);
                 const isSyncing = syncingNovelId === n.id;
+                const docCount = 1 + (n.extraDocs?.length || 0);
                 return (
                   <article
                     key={n.id}
-                    className="group rounded-2xl bg-[var(--surface)] border border-[var(--bd)] p-3.5 flex gap-3.5 hover:border-[var(--pri)]/60 transition-colors"
+                    className="group rounded-2xl bg-[var(--surface)] border border-[var(--bd)] p-3 sm:p-3.5 flex gap-3 sm:gap-3.5 hover:border-[var(--pri)]/60 transition-colors"
                   >
                     <button
                       type="button"
                       onClick={() => onOpenNovelDetail(n.id)}
-                      className="w-24 aspect-[3/4] shrink-0 rounded-xl overflow-hidden focus-visible:outline-2 focus-visible:outline-[var(--pri)]"
+                      className="w-20 sm:w-24 aspect-[3/4] shrink-0 rounded-xl overflow-hidden focus-visible:outline-2 focus-visible:outline-[var(--pri)]"
                     >
                       <CoverArt
                         title={n.title}
@@ -381,7 +417,13 @@ export function HomePage({
                         </h3>
                         <div className="flex items-center gap-1.5 text-[11px] text-[var(--mut)] mt-1 tabular-nums">
                           <Clock className="w-3 h-3 shrink-0" />
-                          <span>{formatDuration(n.secs)}</span>
+                          <span className="whitespace-nowrap">{formatDuration(n.secs)}</span>
+                          {docCount > 1 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="whitespace-nowrap">{docCount} Doc</span>
+                            </>
+                          )}
                           {pos?.title && (
                             <>
                               <span aria-hidden="true">·</span>
@@ -398,16 +440,16 @@ export function HomePage({
                         <button
                           type="button"
                           onClick={() => onQuickReadNovel(n.id)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[var(--pri-soft)] text-[var(--pri)] text-xs font-semibold hover:bg-[var(--pri)] hover:text-white transition-colors"
+                          className="px-3 py-1.5 rounded-lg bg-[var(--pri-soft)] text-[var(--pri)] text-xs font-semibold hover:bg-[var(--pri)] hover:text-white transition-colors whitespace-nowrap"
                         >
                           Baca
                         </button>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-0.5 sm:gap-1">
                           <button
                             type="button"
                             onClick={() => onOpenEditNovel(n)}
                             className="p-2 rounded-lg text-[var(--mut)] hover:text-[var(--tx)] hover:bg-[var(--surface-alt)] transition-colors"
-                            title="Edit Cover & Bio"
+                            title="Edit Info, Cover & Link Doc"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -441,30 +483,30 @@ export function HomePage({
         </section>
       </main>
 
-      {/* Mobile bottom quick bar (compact, <= 15% viewport height) */}
-      <nav className="md:hidden sticky bottom-0 z-30 border-t border-[var(--bd)] bg-[var(--surface)]/95 backdrop-blur-md px-2 py-1.5 grid grid-cols-4 gap-1">
+      {/* Mobile bottom quick bar (fixed, compact h-14) */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 h-14 border-t border-[var(--bd)] bg-[var(--surface)]/95 backdrop-blur-md px-2 grid grid-cols-4 gap-1">
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="flex flex-col items-center justify-center min-h-[46px] rounded-xl text-[var(--pri)]"
+          className="flex flex-col items-center justify-center rounded-xl text-[var(--pri)]"
         >
-          <BookOpen className="w-5 h-5" />
+          <BookOpen className="w-4.5 h-4.5" />
           <span className="text-[10px] font-semibold mt-0.5">Beranda</span>
         </button>
         <button
           type="button"
           onClick={() => onOpenStyleSettings(featuredNovel?.id)}
-          className="flex flex-col items-center justify-center min-h-[46px] rounded-xl text-[var(--mut)]"
+          className="flex flex-col items-center justify-center rounded-xl text-[var(--mut)]"
         >
-          <Palette className="w-5 h-5" />
+          <Palette className="w-4.5 h-4.5" />
           <span className="text-[10px] font-medium mt-0.5">Gaya Teks</span>
         </button>
         <button
           type="button"
           onClick={onOpenConnectionSettings}
-          className="flex flex-col items-center justify-center min-h-[46px] rounded-xl text-[var(--mut)]"
+          className="flex flex-col items-center justify-center rounded-xl text-[var(--mut)]"
         >
-          <Link2 className="w-5 h-5" />
+          <Link2 className="w-4.5 h-4.5" />
           <span className="text-[10px] font-medium mt-0.5">Sheet</span>
         </button>
         <button
@@ -474,12 +516,12 @@ export function HomePage({
               theme === 'dark' ? 'light' : theme === 'light' ? 'sepia' : 'dark'
             )
           }
-          className="flex flex-col items-center justify-center min-h-[46px] rounded-xl text-[var(--mut)]"
+          className="flex flex-col items-center justify-center rounded-xl text-[var(--mut)]"
         >
           {theme === 'dark' ? (
-            <Moon className="w-5 h-5" />
+            <Moon className="w-4.5 h-4.5" />
           ) : (
-            <Sun className="w-5 h-5" />
+            <Sun className="w-4.5 h-4.5" />
           )}
           <span className="text-[10px] font-medium mt-0.5">Tema</span>
         </button>

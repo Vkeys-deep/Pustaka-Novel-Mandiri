@@ -149,6 +149,39 @@ export function extractDocId(input: string): string {
   return match ? match[1] : input.trim();
 }
 
+export function buildDocUrl(docId: string): string {
+  return `https://docs.google.com/document/d/${docId}/edit`;
+}
+
+export function getAllMergedChildDocIds(novels?: Novel[]): Set<string> {
+  const merged = new Set<string>();
+  try {
+    if (Array.isArray(novels)) {
+      novels.forEach((n) => {
+        if (Array.isArray(n.extraDocs)) {
+          n.extraDocs.forEach((id) => {
+            if (id) merged.add(id);
+          });
+        }
+      });
+    }
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('nv_meta_')) {
+        const meta = JSON.parse(localStorage.getItem(k) || '{}') as NovelLocalMeta;
+        if (Array.isArray(meta.extraDocs)) {
+          meta.extraDocs.forEach((id) => {
+            if (id) merged.add(id);
+          });
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return merged;
+}
+
 export async function apiGet<T = Record<string, unknown>>(
   params: Record<string, string | number | undefined | null>,
   docId = '',
@@ -184,12 +217,55 @@ export async function apiPost<T = Record<string, unknown>>(
 
 export function mergeNovelWithLocalMeta(n: Novel): Novel {
   const meta = loadNovelMeta(n.id);
+  const sheetHasMeta =
+    typeof n.cover === 'string' ||
+    typeof n.bio === 'string' ||
+    Array.isArray(n.extraDocs);
+
+  if (sheetHasMeta && !meta.pendingSync) {
+    const merged: Novel = {
+      ...n,
+      title: n.title || meta.customTitle?.trim() || n.id,
+      cover: n.cover ?? meta.cover ?? '',
+      bio: n.bio ?? meta.bio ?? '',
+      extraDocs: Array.isArray(n.extraDocs) ? n.extraDocs : meta.extraDocs || [],
+      sortChaptersNumeric:
+        typeof n.sortChaptersNumeric === 'boolean'
+          ? n.sortChaptersNumeric
+          : !!meta.sortChaptersNumeric,
+    };
+    saveNovelMeta(n.id, {
+      customTitle: merged.title,
+      cover: merged.cover,
+      bio: merged.bio,
+      extraDocs: merged.extraDocs,
+      sortChaptersNumeric: merged.sortChaptersNumeric,
+      pendingSync: false,
+    });
+    return merged;
+  }
+
   return {
     ...n,
     title: meta.customTitle?.trim() || n.title,
-    cover: meta.cover?.trim() || n.cover || '',
-    bio: meta.bio?.trim() || n.bio || '',
+    cover: meta.cover !== undefined ? meta.cover.trim() : n.cover || '',
+    bio: meta.bio !== undefined ? meta.bio.trim() : n.bio || '',
+    extraDocs: Array.isArray(meta.extraDocs)
+      ? meta.extraDocs
+      : Array.isArray(n.extraDocs)
+      ? n.extraDocs
+      : [],
+    sortChaptersNumeric:
+      meta.sortChaptersNumeric !== undefined
+        ? !!meta.sortChaptersNumeric
+        : !!n.sortChaptersNumeric,
   };
+}
+
+export function filterAndMergeNovels(rawNovels: Novel[]): Novel[] {
+  const merged = rawNovels.map(mergeNovelWithLocalMeta);
+  const mergedChildIds = getAllMergedChildDocIds(merged);
+  return merged.filter((n) => !mergedChildIds.has(n.id));
 }
 
 export async function fetchNovels(): Promise<{ novels: Novel[]; error?: string }> {
@@ -201,13 +277,107 @@ export async function fetchNovels(): Promise<{ novels: Novel[]; error?: string }
       error: 'Code.gs belum versi terbaru. Tempel Code.gs baru lalu Deploy -> New version.',
     };
   }
-  return { novels: res.novels.map(mergeNovelWithLocalMeta) };
+  return { novels: filterAndMergeNovels(res.novels) };
 }
 
-export async function fetchChapterList(novelId: string): Promise<{ list: Chapter[]; error?: string }> {
-  const res = await apiGet<{ list?: Chapter[] }>({ action: 'list' }, novelId);
-  if (!res.ok) return { list: [], error: res.error || 'Gagal memuat daftar bab' };
-  return { list: res.list || [] };
+export async function addNovelRemote(payload: {
+  docUrl: string;
+  title: string;
+  cover: string;
+  bio: string;
+  adminKey: string;
+}): Promise<{ ok?: boolean; novels?: Novel[]; error?: string }> {
+  const postRes = await apiPost<{ novels?: Novel[] }>({
+    action: 'add',
+    doc: payload.docUrl,
+    title: payload.title,
+    cover: payload.cover,
+    bio: payload.bio,
+    admin: payload.adminKey,
+  });
+  if (postRes.ok || !/Aksi tidak dikenal/i.test(postRes.error || '')) {
+    return postRes;
+  }
+  // Fallback untuk Code.gs versi lama yang hanya menerima add lewat GET
+  return apiGet<{ novels?: Novel[] }>(
+    {
+      action: 'add',
+      doc: payload.docUrl,
+      title: payload.title,
+      cover: payload.cover,
+      bio: payload.bio,
+      admin: payload.adminKey,
+    },
+    payload.docUrl
+  );
+}
+
+export async function saveNovelMetaRemote(
+  novelId: string,
+  payload: {
+    title: string;
+    cover: string;
+    bio: string;
+    extraDocs: string[];
+    sortChaptersNumeric: boolean;
+  }
+): Promise<{ ok?: boolean; novels?: Novel[]; error?: string }> {
+  return apiPost<{ novels?: Novel[] }>({
+    action: 'updatemeta',
+    doc: novelId,
+    title: payload.title,
+    cover: payload.cover,
+    bio: payload.bio,
+    extraDocs: payload.extraDocs,
+    sortChaptersNumeric: payload.sortChaptersNumeric,
+  });
+}
+
+function extractChapterNum(title: string): number | null {
+  const m = title.match(/(?:bab|chapter|ch|ep|bagian)\s*(\d+(?:\.\d+)?)/i) || title.match(/^(\d+(?:\.\d+)?)/);
+  return m ? parseFloat(m[1]) : null;
+}
+
+export async function fetchChapterList(
+  novelId: string,
+  extraDocs: string[] = [],
+  sortNumeric = false
+): Promise<{ list: Chapter[]; error?: string }> {
+  const docIds = [novelId, ...extraDocs.filter((id) => id && id !== novelId)];
+  const results = await Promise.all(
+    docIds.map(async (docId, partIdx) => {
+      const res = await apiGet<{ list?: Chapter[] }>({ action: 'list' }, docId);
+      if (!res.ok) {
+        return { ok: false, error: res.error || `Gagal memuat bab dari dokumen #${partIdx + 1}`, list: [] as Chapter[] };
+      }
+      return {
+        ok: true,
+        error: '',
+        list: (res.list || []).map((c) => ({
+          ...c,
+          sourceDocId: docId,
+          partIndex: partIdx,
+        })),
+      };
+    })
+  );
+
+  const primary = results[0];
+  if (!primary.ok) {
+    return { list: [], error: primary.error };
+  }
+
+  let combined = results.flatMap((r) => (r.ok ? r.list : []));
+  if (sortNumeric) {
+    combined = [...combined].sort((a, b) => {
+      const na = extractChapterNum(a.title);
+      const nb = extractChapterNum(b.title);
+      if (na !== null && nb !== null && na !== nb) return na - nb;
+      return (a.partIndex || 0) - (b.partIndex || 0);
+    });
+  }
+  const firstPartialErr = results.slice(1).find((r) => !r.ok)?.error;
+  return { list: combined, error: firstPartialErr || undefined };
 }
 
 export async function fetchChapterContent(
