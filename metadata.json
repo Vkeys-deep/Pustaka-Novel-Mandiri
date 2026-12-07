@@ -1,0 +1,8 @@
+{
+  "name": "Pustaka Novel",
+  "description": "Aplikasi pembaca novel modern terhubung Google Apps Script dengan pengaturan gaya teks kustom dan pembaca suara otomatis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,303 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --surface-alt: #eff1f5;
+  --tx: #141820;
+  --mut: #647084;
+  --bd: #e2e6ee;
+  --pri: #e14b56;
+  --pri-hover: #c93944;
+  --pri-soft: rgba(225, 75, 86, 0.11);
+  --hl: #fef3c7;
+  --hl2: #fcd34d;
+  --fs: 18px;
+  --lh: 1.9;
+  --ff: 'Lora', Georgia, serif;
+}
+
+[data-theme="sepia"] {
+  --bg: #f2ead7;
+  --surface: #fbf6ea;
+  --surface-alt: #e9dec4;
+  --tx: #2e2418;
+  --mut: #74634c;
+  --bd: #dcd0b4;
+  --pri: #b45309;
+  --pri-hover: #92400e;
+  --pri-soft: rgba(180, 83, 9, 0.12);
+  --hl: #f3dfa8;
+  --hl2: #e0b94f;
+}
+
+[data-theme="dark"] {
+  --bg: #0f1117;
+  --surface: #171b24;
+  --surface-alt: #202532;
+  --tx: #eceff4;
+  --mut: #94a0b5;
+  --bd: #272d3d;
+  --pri: #f25f69;
+  --pri-hover: #e14b56;
+  --pri-soft: rgba(242, 95, 105, 0.14);
+  --hl: #262f45;
+  --hl2: #926f1c;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--tx);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Custom reader typography & rule engine classes */
+.reader-prose {
+  font-family: var(--ff);
+  font-size: var(--fs);
+  line-height: var(--lh);
+}
+
+.reader-prose p {
+  position: relative;
+  margin: 0 -10px 1.15em;
+  padding: 5px 10px;
+  border-radius: 10px;
+  text-align: justify;
+  hyphens: auto;
+  transition: background-color 0.2s ease, opacity 0.25s ease;
+}
+
+/* Focus Reading Mode: softly dims non-focused paragraphs */
+.reader-prose.focus-mode p:not(.reading):not(:hover) {
+  opacity: 0.42;
+}
+
+.reader-prose.focus-mode p.reading,
+.reader-prose.focus-mode p:hover {
+  opacity: 1;
+}
+
+/* Editorial Drop Cap on first normal paragraph */
+.reader-prose.dropcap > p:first-of-type:not([class*="rule-card-"])::first-letter {
+  float: left;
+  font-size: 3.1em;
+  line-height: 0.85;
+  padding-right: 0.14em;
+  padding-top: 0.06em;
+  font-weight: 700;
+  color: var(--pri);
+}
+
+.reader-prose p.reading {
+  background-color: var(--hl);
+  box-shadow: inset 3px 0 0 var(--pri);
+}
+
+.reader-prose .u {
+  border-radius: 4px;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.reader-prose .u.on {
+  background-color: var(--hl2);
+  color: #111827;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.reader-prose.color .rc {
+  color: var(--c);
+}
+
+.reader-prose.color .rb {
+  background-color: var(--b);
+  border-radius: 6px;
+  padding: 1px 5px;
+}
+
+.reader-prose.color .rs {
+  font-size: var(--fs2);
+}
+
+.reader-prose.color .rB {
+  font-weight: 700;
+}
+
+.reader-prose.color .rI {
+  font-style: italic;
+}
+
+/* Rich Structurally Distinct Card Variants */
+.reader-prose.color p[class*="rule-card-"] {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* 1. Kotak Rapi (Standard Clean Frame) */
+.reader-prose.color p.rule-card-box {
+  border: 1px solid color-mix(in srgb, var(--cc) 32%, transparent);
+  background-color: color-mix(in srgb, var(--cc) 8%, transparent);
+  padding: 13px 16px;
+  border-radius: 12px;
+}
+
+/* 2. Gelembung Dialog (Speech Bubble with Pointer Tail) */
+.reader-prose.color p.rule-card-dialog {
+  position: relative;
+  border: 1.5px solid color-mix(in srgb, var(--cc) 38%, transparent);
+  background-color: color-mix(in srgb, var(--cc) 10%, var(--surface));
+  padding: 12px 16px;
+  border-radius: 18px 18px 18px 4px;
+  margin-left: 6px;
+  margin-right: 12px;
+  text-align: left;
+  box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--cc) 35%, transparent);
+}
+
+.reader-prose.color p.rule-card-dialog::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background-color: color-mix(in srgb, var(--cc) 10%, var(--surface));
+  border-right: 1.5px solid color-mix(in srgb, var(--cc) 38%, transparent);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--cc) 38%, transparent);
+  transform: rotate(45deg);
+}
+
+/* 3. Jendela Sistem RPG (HUD Terminal Frame with Corner Brackets & Top Bar) */
+.reader-prose.color p.rule-card-system {
+  position: relative;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.88em;
+  line-height: 1.65;
+  text-align: left;
+  border: 1px solid color-mix(in srgb, var(--cc) 55%, transparent);
+  border-top: 3px solid var(--cc);
+  background:
+    linear-gradient(to right, var(--cc) 10px, transparent 10px) 0 100% / 100% 2px no-repeat,
+    linear-gradient(to left, var(--cc) 10px, transparent 10px) 100% 100% / 100% 2px no-repeat,
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--cc) 15%, var(--surface)) 0%,
+      color-mix(in srgb, var(--cc) 6%, var(--surface)) 100%
+    );
+  box-shadow: 0 6px 20px -10px color-mix(in srgb, var(--cc) 45%, transparent);
+  padding: 14px 18px;
+  border-radius: 4px;
+}
+
+.reader-prose.color p.rule-card-system .rule-badge {
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--cc) 35%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 4. Surat / Catatan (Ruled Paper Manuscript with Double Frame) */
+.reader-prose.color p.rule-card-letter {
+  font-family: 'Lora', Georgia, serif;
+  text-align: left;
+  border: 1px solid color-mix(in srgb, var(--cc) 30%, var(--bd));
+  outline: 1px solid color-mix(in srgb, var(--cc) 16%, transparent);
+  outline-offset: -5px;
+  background-color: color-mix(in srgb, var(--cc) 5%, var(--surface-alt));
+  background-image: repeating-linear-gradient(
+    transparent,
+    transparent 1.75em,
+    color-mix(in srgb, var(--cc) 12%, transparent) 1.75em,
+    color-mix(in srgb, var(--cc) 12%, transparent) calc(1.75em + 1px)
+  );
+  background-position: 0 12px;
+  padding: 18px 22px;
+  margin-left: 8px;
+  margin-right: 8px;
+  border-radius: 3px;
+  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.35);
+}
+
+/* 5. Telepati / Bisikan (Ethereal Floating Pill-Frame) */
+.reader-prose.color p.rule-card-whisper {
+  border: 1px dashed color-mix(in srgb, var(--cc) 45%, transparent);
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--cc) 11%, transparent) 0%,
+    transparent 80%
+  );
+  padding: 12px 20px;
+  margin-left: 14px;
+  margin-right: 14px;
+  border-radius: 24px;
+  text-align: center;
+}
+
+.reader-prose .rule-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cc);
+  margin-bottom: 6px;
+  opacity: 0.95;
+}
+
+.reader-prose.color p.rule-card-whisper .rule-badge {
+  justify-content: center;
+}
+
+.reader-prose .rule-emoji {
+  display: inline-block;
+  margin-right: 0.32em;
+  font-style: normal;
+  font-weight: 400;
+  user-select: none;
+  vertical-align: baseline;
+}
+
+.reader-prose .brk {
+  text-align: center;
+  color: var(--mut);
+  letter-spacing: 0.6em;
+  margin: 1.6em 0;
+  user-select: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bd);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
